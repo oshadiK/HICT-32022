@@ -1,20 +1,20 @@
-const express = require("express");
-const mockData = require("./data");
-
-console.log("Loaded data:", mockData);
+const express = require('express');
+const mockdat = require('./data');
 
 const app = express();
 const PORT = 3000;
 
-app.get("/", (req, res) => {
-    res.send("Hello! My Node.js server is running!");
+// Home page
+app.get('/', (req, res) => {
+    res.send('Hello! My Node.js server is running!');
 });
 
-app.get("/api/users", (req, res) => {
-    console.log("Sending:", mockData);
-    res.json(mockData);
+// API endpoint
+app.get('/api/users', (req, res) => {
+    res.json(mockdat);
 });
 
+// Start server
 app.listen(PORT, () => {
-    console.log(`Server is listening on http://localhost:${PORT}`);
+    console.log(`Server is Listening on http://localhost:${PORT}`);
 });
