@@ -1,20 +1,37 @@
 const express = require('express');
-const mockdat = require('./data');
-
 const app = express();
 const PORT = 3000;
 
-// Home page
-app.get('/', (req, res) => {
-    res.send('Hello! My Node.js server is running!');
+// 1. MIDDLEWARE: This tells our server how to unpack JSON data sent in a POST request.
+// (This is the Express HTTP Pipeline at work!)
+app.use(express.json());
+
+// 2. MOCK DATABASE: A simple array stored in the server's memory.
+let books = [
+{ id: 1, title: "Harry Potter" },
+{ id: 2, title: "Lord of the Rings" }
+];
+
+// 3. GET ROUTE: Read the data
+app.get('/api/books', (req, res) =>{
+  res.json(books) ;
+
 });
 
-// API endpoint
-app.get('/api/users', (req, res) => {
-    res.json(mockdat);
+// 4. POST ROUTE: Create new data
+app.post('/api/books', (req, res) => {
+  // req.body contains the unpacked JSON data sent by the user
+  const newBook = req.body;
+
+  // Add the new book to our array
+  books. push (newBook) ;
+
+  // Send a success message back to the client
+  res.send("Book added successfully!");
+
 });
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`Server is Listening on http://localhost:${PORT}`);
+app. listen(PORT, () => {
+console.log(`Server running on http://localhost:${PORT}`);
+
 });
