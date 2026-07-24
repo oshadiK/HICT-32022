@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — The Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="top" id="nav"></nav>
+
+<main>
+  <div class="wrap" style="max-width:760px;">
+    <div class="hero">
+      <div class="eyebrow">Entry 06 · Protected Route</div>
+      <h1>Your Archive Pass</h1>
+      <p>Reached by sending your JWT as <code style="font-family:'IBM Plex Mono',monospace;background:var(--panel-2);padding:2px 6px;border-radius:3px;">Authorization: Bearer &lt;token&gt;</code>. The gatekeeper in <code style="font-family:'IBM Plex Mono',monospace;background:var(--panel-2);padding:2px 6px;border-radius:3px;">middleware/auth.js</code> checked it before this page's data was ever sent.</p>
+    </div>
+
+    <div class="card" id="passCard" style="display:none;">
+      <div class="card-inner">
+        <div class="pass-top">
+          <div>
+            <div class="section-sub" style="margin-bottom:0;">Signed in as</div>
+            <div class="who" id="dashWho">—</div>
+            <span class="role-pill" id="dashRole">—</span>
+          </div>
+          <div class="seal">VALID</div>
+        </div>
+
+        <label style="margin-top:20px; display:block;">Your JWT</label>
+        <div class="token-box" id="tokenBox">—</div>
+
+        <div style="margin-top:18px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="ghost" id="refreshDash">Refresh</button>
+          <button class="danger" id="logoutBtn">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:22px;">
+      <div class="card-inner">
+        <div class="section-title" style="font-size:18px;">Prove the gate works</div>
+        <div class="section-sub">The three responses your Week 4 notes ask you to test — without touching your own session.</div>
+        <div class="checks">
+          <div class="check-row">
+            <span>GET /dashboard — no token at all</span>
+            <button class="ghost" id="checkNoToken">Try it (expect 401)</button>
+          </div>
+          <div class="check-row">
+            <span>GET /dashboard — a mangled token</span>
+            <button class="ghost" id="checkBadToken">Try it (expect 403)</button>
+          </div>
+        </div>
+        <div class="msg" id="checkMsg" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">A JWT is signed, not encrypted — anyone can read this payload. Never put a password inside one.</footer>
+
+<script src="app.js"></script>
+<script>
+renderNav('dashboard');
+
+if(!getToken()){
+  window.location.href = 'login.html';
+}
+
+async function loadDashboard(){
+  const token = getToken();
+  if(!token) return;
+  try{
+    const r = await fetch(API + '/dashboard', { headers:{ 'Authorization':'Bearer ' + token } });
+    const data = await r.json();
+    if(r.ok){
+      document.getElementById('passCard').style.display = 'block';
+      document.getElementById('dashWho').textContent = data.message.replace('Welcome, ','').replace('!','');
+      document.getElementById('dashRole').textContent = data.yourRole;
+      document.getElementById('tokenBox').textContent = token;
+    }else{
+      // token expired or invalid — send back to the door
+      clearToken();
+      window.location.href = 'login.html';
+    }
+  }catch(err){
+    document.getElementById('passCard').innerHTML =
+      '<div class="card-inner"><p class="section-sub">Could not reach the server. Is node server.js running?</p></div>';
+    document.getElementById('passCard').style.display = 'block';
+  }
+}
+loadDashboard();
+
+document.getElementById('refreshDash')?.addEventListener('click', loadDashboard);
+document.addEventListener('click', (e)=>{
+  if(e.target && e.target.id === 'logoutBtn'){
+    clearToken();
+    window.location.href = 'index.html';
+  }
+});
+
+document.getElementById('checkNoToken').addEventListener('click', async ()=>{
+  const msg = document.getElementById('checkMsg');
+  const r = await fetch(API + '/dashboard');
+  const data = await r.json();
+  showMsg(msg, `No token → (${r.status}) ${data.message}`, r.status===401);
+});
+document.getElementById('checkBadToken').addEventListener('click', async ()=>{
+  const msg = document.getElementById('checkMsg');
+  const r = await fetch(API + '/dashboard', { headers:{ 'Authorization':'Bearer this.is.not.a.real.token' } });
+  const data = await r.json();
+  showMsg(msg, `Mangled token → (${r.status}) ${data.message}`, r.status===403);
+});
+</script>
+</body>
+</html>

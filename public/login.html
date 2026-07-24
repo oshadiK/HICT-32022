@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log In — The Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="top" id="nav"></nav>
+
+<div class="center-wrap">
+  <div class="card auth">
+    <div class="card-inner">
+      <div class="eyebrow" style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);margin-bottom:8px;">Entry 04 · Authentication</div>
+      <div class="section-title" style="font-size:24px;">Enter the Archive</div>
+      <div class="section-sub">Present your username and password. A signed pass is issued on success.</div>
+
+      <form id="loginForm">
+        <div>
+          <label>Username</label>
+          <input type="text" id="username" placeholder="kamal" autocomplete="username" autofocus>
+        </div>
+        <div>
+          <label>Password</label>
+          <input type="password" id="password" placeholder="••••" autocomplete="current-password">
+        </div>
+        <button type="submit">Sign the ledger →</button>
+        <div class="msg" id="loginMsg"></div>
+      </form>
+
+      <div class="switch-link">No pass yet? <a href="register.html">Request one</a></div>
+
+      <div class="seed-note">
+        seeded: <strong>kamal</strong> / 1234 (admin) · <strong>nimali</strong> / abcd (student)
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">Never put a password inside the token payload — only the id, username and role travel with it.</footer>
+
+<script src="app.js"></script>
+<script>
+renderNav('login');
+
+// Already holding a pass? Skip straight to the dashboard.
+if(getToken()) window.location.href = 'dashboard.html';
+
+document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const msg = document.getElementById('loginMsg');
+  const btn = e.target.querySelector('button');
+  btn.disabled = true;
+  try{
+    const r = await fetch(API + '/login', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await r.json();
+    if(r.ok){
+      setToken(data.token);
+      showMsg(msg, `(${r.status}) Login successful — opening the archive…`, true);
+      setTimeout(()=> window.location.href = 'dashboard.html', 500);
+    }else{
+      showMsg(msg, `(${r.status}) ${data.message}`, false);
+      btn.disabled = false;
+    }
+  }catch(err){
+    showMsg(msg, 'Could not reach the server. Is node server.js running?', false);
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

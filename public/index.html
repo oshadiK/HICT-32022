@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Archive — HICT 32022</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="top" id="nav"></nav>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <div class="eyebrow">Reading Room</div>
+      <h1>The Shelf</h1>
+      <p>An in-memory list, Week 3 style — every title here is real inside the running server, but none of it survives a restart. Compare that to the Ledger behind Log In, which does.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-inner">
+        <div class="section-title">Catalogue</div>
+        <div class="section-sub">GET / POST /api/books</div>
+        <div id="booksList" style="margin-top:14px;"></div>
+        <div class="add-book">
+          <input type="text" id="newBookTitle" placeholder="Add a title…">
+          <button id="addBookBtn">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">users.db is the ledger · books[] is the whiteboard · restart the server and see which one forgets</footer>
+
+<script src="app.js"></script>
+<script>
+renderNav('index');
+
+async function loadBooks(){
+  const list = document.getElementById('booksList');
+  try{
+    const r = await fetch(API + '/api/books');
+    const books = await r.json();
+    list.innerHTML = books.map(b => `
+      <div class="shelf-item">
+        <span class="spine">${b.title ?? '(untitled)'}</span>
+        <span class="idtag">#${b.id ?? '—'}</span>
+      </div>`).join('') || '<p class="section-sub">The shelf is empty.</p>';
+  }catch(e){
+    list.innerHTML = '<p class="section-sub">Could not reach the server. Is node server.js running?</p>';
+  }
+}
+loadBooks();
+
+document.getElementById('addBookBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('newBookTitle');
+  const title = input.value.trim();
+  if(!title) return;
+  await fetch(API + '/api/books', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ id: Date.now(), title })
+  });
+  input.value = '';
+  loadBooks();
+});
+</script>
+</body>
+</html>

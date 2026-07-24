@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — The Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="top" id="nav"></nav>
+
+<div class="center-wrap">
+  <div class="card auth">
+    <div class="card-inner">
+      <div class="eyebrow" style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);margin-bottom:8px;">Entry 05 · New Record</div>
+      <div class="section-title" style="font-size:24px;">Request Access</div>
+      <div class="section-sub">A new row goes into the ledger. Usernames must be unique — the database enforces it.</div>
+
+      <form id="registerForm">
+        <div>
+          <label>Choose a username</label>
+          <input type="text" id="username" placeholder="sunil" autofocus>
+        </div>
+        <div>
+          <label>Choose a password</label>
+          <input type="password" id="password" placeholder="••••">
+        </div>
+        <button type="submit">Add new entry →</button>
+        <div class="msg" id="regMsg"></div>
+      </form>
+
+      <div class="switch-link">Already have a pass? <a href="login.html">Log in</a></div>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">Every new record is created with the role "student" — roles aren't chosen at the door.</footer>
+
+<script src="app.js"></script>
+<script>
+renderNav('register');
+
+if(getToken()) window.location.href = 'dashboard.html';
+
+document.getElementById('registerForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const msg = document.getElementById('regMsg');
+  const btn = e.target.querySelector('button');
+  btn.disabled = true;
+  try{
+    const r = await fetch(API + '/register', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await r.json();
+    if(r.ok){
+      showMsg(msg, `(${r.status}) Record created — id ${data.id}. Redirecting to log in…`, true);
+      setTimeout(()=> window.location.href = 'login.html', 900);
+    }else{
+      showMsg(msg, `(${r.status}) ${data.message}`, false);
+      btn.disabled = false;
+    }
+  }catch(err){
+    showMsg(msg, 'Could not reach the server. Is node server.js running?', false);
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
